@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schedule Snap AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f8ff;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-strong: rgba(255, 255, 255, 0.92);
+      --text: #1d2140;
+      --muted: #666b8a;
+      --border: rgba(138, 148, 204, 0.3);
+      --accent: #7d6bff;
+      --shadow: 0 24px 40px rgba(117, 99, 255, 0.18);
+      --glow: 0 0 0 rgba(0, 0, 0, 0);
+      --chip-bg: rgba(125, 107, 255, 0.13);
+      --chip-text: #4f40bb;
+      --glass-blur: blur(18px);
+      --hour-line: rgba(113, 123, 171, 0.18);
+      --row-height: 64px;
+      --header-height: 52px;
+    }
+
+    body.theme-dark {
+      --bg: radial-gradient(circle at top left, #181b41 0%, #080b1f 55%, #06070f 100%);
+      --surface: rgba(14, 21, 42, 0.78);
+      --surface-strong: rgba(8, 11, 24, 0.94);
+      --text: #e6f6ff;
+      --muted: #95a3d7;
+      --border: rgba(71, 104, 214, 0.45);
+      --accent: #29d9ff;
+      --shadow: 0 26px 52px rgba(8, 200, 255, 0.15);
+      --glow: 0 0 28px rgba(255, 34, 198, 0.28);
+      --chip-bg: rgba(41, 217, 255, 0.16);
+      --chip-text: #71ecff;
+      --glass-blur: blur(6px);
+      --hour-line: rgba(87, 134, 255, 0.22);
+    }
+
+    body.theme-minimal {
+      --bg: #f7f7f9;
+      --surface: #ffffff;
+      --surface-strong: #ffffff;
+      --text: #1f2333;
+      --muted: #6b6f7f;
+      --border: #e5e7ef;
+      --accent: #3a67f7;
+      --shadow: 0 8px 20px rgba(30, 36, 76, 0.08);
+      --glow: 0 0 0 rgba(0, 0, 0, 0);
+      --chip-bg: #eff3ff;
+      --chip-text: #3053c0;
+      --glass-blur: none;
+      --hour-line: #edf0f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      min-height: 100vh;
+    }
+
+    .viewport-landscape .app-shell { max-width: 1450px; }
+    .viewport-windows .app-shell { max-width: 1280px; }
+    .viewport-ipad .app-shell { max-width: 1000px; }
+    .viewport-mobile .app-shell { max-width: 460px; grid-template-columns: 1fr; }
+
+    .panel,
+    .calendar-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-radius: 20px;
+      box-shadow: var(--shadow), var(--glow);
+      overflow: hidden;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-head,
+    .calendar-head {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-strong);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .panel-content {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+    textarea,
+    input[type='file'],
+    select,
+    input[type='text'],
+    input[type='password'] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-strong);
+      outline: none;
+    }
+
+    textarea { min-height: 140px; resize: vertical; }
+
+    textarea:focus,
+    input:focus,
+    select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 78%); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--chip-bg);
+      cursor: pointer;
+      transition: transform .15s ease, opacity .15s ease, border-color .2s ease;
+      touch-action: manipulation;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(130deg, var(--accent), color-mix(in srgb, var(--accent), #ff8fff 30%));
+    }
+
+    .status {
+      margin-top: 4px;
+      min-height: 20px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .shortcuts {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: -2px;
+    }
+
+    .calendar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 78%);
+    }
+
+    .calendar-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 160px);
+      background: var(--surface-strong);
+    }
+
+    .calendar-grid {
+      min-width: 780px;
+      display: grid;
+      grid-template-columns: 72px repeat(var(--day-count, 5), minmax(130px, 1fr));
+      grid-template-rows: var(--header-height) auto;
+    }
+
+    .time-col-head,
+    .day-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface-strong);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      min-height: var(--header-height);
+    }
+
+    .time-col {
+      position: relative;
+      border-right: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface-strong), white 5%);
+    }
+
+    .day-col {
+      position: relative;
+      border-right: 1px solid var(--border);
+    }
+
+    .timeline {
+      position: relative;
+      min-height: calc(var(--rows, 12) * var(--row-height));
+    }
+
+    .hour-line,
+    .time-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+    }
+
+    .hour-line {
+      height: 1px;
+      background: var(--hour-line);
+    }
+
+    .time-label {
+      transform: translateY(-8px);
+      font-size: 0.72rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .event {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      border-radius: 12px;
+      padding: 8px 8px 6px;
+      color: #1d2140;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 10px 18px rgba(30, 35, 80, 0.15);
+      font-size: 0.75rem;
+    }
+
+    body.theme-dark .event { color: #091125; }
+
+    .event b { display: block; font-size: 0.82rem; margin-bottom: 2px; }
+
+    .mobile-day-tabs { display: none; padding: 10px 12px 0; gap: 8px; flex-wrap: wrap; }
+    .mobile-day-tabs button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent), transparent 85%); }
+
+    .empty-state {
+      padding: 42px 20px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    dialog {
+      border: none;
+      border-radius: 16px;
+      padding: 0;
+      width: min(480px, calc(100vw - 30px));
+      background: var(--surface-strong);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    dialog::backdrop { background: rgba(5, 8, 18, 0.55); }
+
+    .modal-inner { padding: 16px; display: grid; gap: 10px; }
+
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: 310px 1fr; }
+      .viewport-mobile .app-shell { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 940px) {
+      .app-shell,
+      .viewport-ipad .app-shell { grid-template-columns: 1fr; }
+      .calendar-wrap { max-height: none; }
+    }
+
+    @media (max-width: 700px) {
+      .app-shell,
+      .viewport-mobile .app-shell { padding: 12px; gap: 12px; }
+      .calendar-grid {
+        min-width: 100%;
+        grid-template-columns: 62px 1fr;
+      }
+      .day-col,
+      .day-head[data-day]:not(.selected) { display: none; }
+      .day-col.selected,
+      .day-head.selected { display: block; }
+      .mobile-day-tabs { display: flex; }
+      .btn-row.cols-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="theme-aesthetic viewport-landscape">
+  <main class="app-shell">
+    <section class="panel">
+      <header class="panel-head">
+        <h1>Schedule Snap AI</h1>
+        <div class="subtitle">Turn university schedule text or images into a weekly calendar with Gemini.</div>
+      </header>
+      <div class="panel-content">
+        <div>
+          <label for="scheduleText">Schedule Text</label>
+          <textarea id="scheduleText" placeholder="Paste your schedule here (e.g. COMP 201 Mon/Wed 10:00-11:15 Room 2A)"></textarea>
+        </div>
+
+        <div>
+          <label for="scheduleImage">Or Upload Schedule Image</label>
+          <input type="file" id="scheduleImage" accept="image/*" />
+        </div>
+
+        <div class="btn-row">
+          <button id="generateBtn" class="btn-primary">Generate Calendar</button>
+          <button id="settingsBtn">Settings</button>
+        </div>
+
+        <div>
+          <label for="viewportMode">Viewport Layout</label>
+          <select id="viewportMode">
+            <option value="landscape">Landscape</option>
+            <option value="windows">Windows</option>
+            <option value="ipad">iPad</option>
+            <option value="mobile">Mobile</option>
+          </select>
+        </div>
+
+        <div class="btn-row cols-3">
+          <button id="cycleThemeBtn">Cycle Theme</button>
+          <button id="exportBtn" disabled>Export .ics</button>
+          <button id="printBtn" disabled>Print</button>
+        </div>
+
+        <div class="shortcuts">Shortcuts: <b>Ctrl + Enter</b> generate • <b>Ctrl + Shift + C</b> cycle theme</div>
+        <div id="status" class="status">Add text and/or image, then generate.</div>
+      </div>
+    </section>
+
+    <section class="calendar-card">
+      <header class="calendar-head">
+        <div>
+          <strong>Weekly Calendar</strong>
+          <div class="subtitle" id="summary">No schedule extracted yet.</div>
+        </div>
+        <div class="chips" id="legend"></div>
+      </header>
+
+      <div class="mobile-day-tabs" id="mobileDayTabs"></div>
+      <div id="calendarWrap" class="calendar-wrap">
+        <div class="empty-state">Your generated schedule will appear here.</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settingsModal">
+    <form method="dialog" class="modal-inner">
+      <h3 style="margin:0">Settings</h3>
+      <label for="apiKey">Google Gemini API Key</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Paste API key" />
+      <div class="shortcuts">Stored locally in your browser with localStorage.</div>
+      <div class="btn-row">
+        <button id="saveSettingsBtn" value="save" class="btn-primary">Save</button>
+        <button value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { GoogleGenAI } from 'https://esm.sh/@google/genai';
+
+    const themeOrder = ['aesthetic', 'dark', 'minimal'];
+    const palette = ['#ffbddf', '#c3d3ff', '#b9f6f2', '#ffdcae', '#d6c6ff', '#f8bdff', '#c2f0b6', '#ffcdca'];
+    const weekdaysOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const dayAliases = {
+      mon: 'Monday', monday: 'Monday',
+      tue: 'Tuesday', tues: 'Tuesday', tuesday: 'Tuesday',
+      wed: 'Wednesday', weds: 'Wednesday', wednesday: 'Wednesday',
+      thu: 'Thursday', thur: 'Thursday', thurs: 'Thursday', thursday: 'Thursday',
+      fri: 'Friday', friday: 'Friday',
+      sat: 'Saturday', saturday: 'Saturday',
+      sun: 'Sunday', sunday: 'Sunday'
+    };
+
+    const state = {
+      events: [],
+      theme: localStorage.getItem('ss_theme') || 'aesthetic',
+      viewport: localStorage.getItem('ss_viewport') || 'landscape',
+      apiKey: localStorage.getItem('ss_gemini_key') || '',
+      mobileDay: 'Monday'
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const scheduleTextEl = $('scheduleText');
+    const scheduleImageEl = $('scheduleImage');
+    const generateBtn = $('generateBtn');
+    const exportBtn = $('exportBtn');
+    const printBtn = $('printBtn');
+    const statusEl = $('status');
+    const summaryEl = $('summary');
+    const legendEl = $('legend');
+    const calendarWrapEl = $('calendarWrap');
+    const viewportEl = $('viewportMode');
+    const settingsModal = $('settingsModal');
+    const apiKeyEl = $('apiKey');
+    const mobileDayTabsEl = $('mobileDayTabs');
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.style.color = isError ? '#ff4a62' : 'var(--muted)';
+    }
+
+    function applyTheme(themeName) {
+      state.theme = themeName;
+      document.body.classList.remove('theme-aesthetic', 'theme-dark', 'theme-minimal');
+      document.body.classList.add(`theme-${themeName}`);
+      localStorage.setItem('ss_theme', themeName);
+    }
+
+    function cycleTheme() {
+      const idx = themeOrder.indexOf(state.theme);
+      const next = themeOrder[(idx + 1) % themeOrder.length];
+      applyTheme(next);
+      setStatus(`Theme switched to ${next}.`);
+    }
+
+    function applyViewport(viewport) {
+      state.viewport = viewport;
+      document.body.classList.remove('viewport-landscape', 'viewport-windows', 'viewport-ipad', 'viewport-mobile');
+      document.body.classList.add(`viewport-${viewport}`);
+      localStorage.setItem('ss_viewport', viewport);
+      renderCalendar();
+    }
+
+    function toMinutes(value) {
+      const [h, m] = String(value).split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function normalizeTime(input) {
+      if (!input) return null;
+      const text = String(input).trim().toLowerCase().replace(/\s+/g, '');
+      const m = text.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm)?$/i);
+      if (!m) return null;
+      let hour = Number(m[1]);
+      const minute = m[2] ? Number(m[2]) : 0;
+      const period = m[3];
+      if (period === 'pm' && hour < 12) hour += 12;
+      if (period === 'am' && hour === 12) hour = 0;
+      if (hour > 23 || minute > 59) return null;
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+
+    function normalizeDay(input) {
+      if (!input) return null;
+      const clean = String(input).toLowerCase().replace(/[^a-z]/g, '');
+      return dayAliases[clean] || null;
+    }
+
+    function sanitizeEvents(rawEvents) {
+      if (!Array.isArray(rawEvents)) return [];
+      const expanded = [];
+      for (const item of rawEvents) {
+        if (!item || typeof item !== 'object') continue;
+        const title = String(item.title || item.course || item.name || '').trim();
+        const room = String(item.room || item.location || '').trim();
+        const start = normalizeTime(item.start || item.startTime);
+        const end = normalizeTime(item.end || item.endTime);
+        if (!title || !start || !end || toMinutes(end) <= toMinutes(start)) continue;
+
+        const rawDays = Array.isArray(item.days)
+          ? item.days
+          : String(item.day || item.days || '')
+            .split(/[,&/]|\band\b/gi)
+            .map((d) => d.trim())
+            .filter(Boolean);
+
+        for (const d of rawDays) {
+          const day = normalizeDay(d);
+          if (!day) continue;
+          expanded.push({ title, room, day, start, end });
+        }
+      }
+      return expanded.sort((a, b) => weekdaysOrder.indexOf(a.day) - weekdaysOrder.indexOf(b.day) || toMinutes(a.start) - toMinutes(b.start));
+    }
+
+    async function fileToInlineData(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Unable to read image.'));
+        reader.readAsDataURL(file);
+      });
+      const [prefix, b64] = String(dataUrl).split(',');
+      const mimeType = prefix.match(/data:(.*);base64/)?.[1] || file.type || 'image/png';
+      return { mimeType, data: b64 };
+    }
+
+    function safeParseJSON(text) {
+      if (!text) return null;
+      const trimmed = text.trim();
+      const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const candidate = fenced ? fenced[1] : trimmed;
+      try {
+        return JSON.parse(candidate);
+      } catch {
+        return null;
+      }
+    }
+
+    async function extractWithGemini() {
+      if (!state.apiKey) throw new Error('Missing Gemini API key. Add it in Settings.');
+      const textInput = scheduleTextEl.value.trim();
+      const imageFile = scheduleImageEl.files?.[0];
+      if (!textInput && !imageFile) throw new Error('Provide text or an image first.');
+
+      const ai = new GoogleGenAI({ apiKey: state.apiKey });
+      const prompt = `Extract a university class schedule from the provided content. Return STRICT JSON only (no prose) as an array. Each item should be:
+{"title":"","days":["Monday"],"start":"HH:MM","end":"HH:MM","room":""}
+Use 24-hour HH:MM times and full weekday names.`;
+
+      const parts = [{ text: `${prompt}\n\nText input:\n${textInput || '(none provided)'}` }];
+      if (imageFile) {
+        const image = await fileToInlineData(imageFile);
+        parts.push({ inlineData: image });
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.0-flash',
+        contents: [{ role: 'user', parts }]
+      });
+
+      const outputText = response?.text || '';
+      const parsed = safeParseJSON(outputText);
+      if (!parsed) throw new Error('Gemini response could not be parsed into JSON.');
+      return sanitizeEvents(parsed);
+    }
+
+    function colorForCourse(title) {
+      let hash = 0;
+      for (let i = 0; i < title.length; i++) hash = ((hash << 5) - hash + title.charCodeAt(i)) | 0;
+      return palette[Math.abs(hash) % palette.length];
+    }
+
+    function formatHour(minutes) {
+      const h = Math.floor(minutes / 60);
+      return `${String(h).padStart(2, '0')}:00`;
+    }
+
+    function getVisibleDays(events) {
+      const used = new Set(events.map((e) => e.day));
+      const weekdays = weekdaysOrder.filter((d, i) => i < 5 && (used.size === 0 || used.has(d)));
+      const extras = weekdaysOrder.filter((d, i) => i >= 5 && used.has(d));
+      const all = [...weekdays, ...extras];
+      return all.length ? all : weekdaysOrder.slice(0, 5);
+    }
+
+    function renderLegend(events) {
+      legendEl.innerHTML = '';
+      const courses = [...new Set(events.map((e) => e.title))];
+      courses.slice(0, 10).forEach((title) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.style.background = colorForCourse(title);
+        chip.style.color = '#1f2340';
+        chip.textContent = title;
+        legendEl.appendChild(chip);
+      });
+    }
+
+    function renderMobileDayTabs(days) {
+      mobileDayTabsEl.innerHTML = '';
+      if (!days.length) return;
+      if (!days.includes(state.mobileDay)) state.mobileDay = days[0];
+      days.forEach((day) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = day.slice(0, 3);
+        btn.className = day === state.mobileDay ? 'active' : '';
+        btn.addEventListener('click', () => {
+          state.mobileDay = day;
+          renderCalendar();
+        });
+        mobileDayTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderCalendar() {
+      const events = state.events;
+      if (!events.length) {
+        calendarWrapEl.innerHTML = '<div class="empty-state">Your generated schedule will appear here.</div>';
+        summaryEl.textContent = 'No schedule extracted yet.';
+        legendEl.innerHTML = '';
+        mobileDayTabsEl.innerHTML = '';
+        exportBtn.disabled = true;
+        printBtn.disabled = true;
+        return;
+      }
+
+      const days = getVisibleDays(events);
+      const mobileSingleDay = window.matchMedia('(max-width: 700px)').matches || state.viewport === 'mobile';
+      const shownDays = mobileSingleDay ? [state.mobileDay || days[0]] : days;
+      if (!shownDays[0] || !days.includes(shownDays[0])) shownDays[0] = days[0];
+
+      const minTime = Math.max(6 * 60, Math.min(...events.map((e) => toMinutes(e.start) || 24 * 60)) - 60);
+      const maxTime = Math.min(23 * 60, Math.max(...events.map((e) => toMinutes(e.end) || 0)) + 60);
+      const startHour = Math.floor(minTime / 60);
+      const endHour = Math.ceil(maxTime / 60);
+      const totalRows = Math.max(8, endHour - startHour);
+
+      const grid = document.createElement('div');
+      grid.className = 'calendar-grid';
+      grid.style.setProperty('--day-count', String(shownDays.length));
+      grid.style.setProperty('--rows', String(totalRows));
+
+      const timeHead = document.createElement('div');
+      timeHead.className = 'time-col-head';
+      timeHead.textContent = 'Time';
+      grid.appendChild(timeHead);
+
+      shownDays.forEach((d) => {
+        const dh = document.createElement('div');
+        dh.className = 'day-head selected';
+        dh.dataset.day = d;
+        dh.textContent = d;
+        grid.appendChild(dh);
+      });
+
+      const timeCol = document.createElement('div');
+      timeCol.className = 'time-col';
+      const timeTimeline = document.createElement('div');
+      timeTimeline.className = 'timeline';
+      for (let i = 0; i <= totalRows; i++) {
+        const top = `${(i / totalRows) * 100}%`;
+        const line = document.createElement('div');
+        line.className = 'hour-line';
+        line.style.top = top;
+        timeTimeline.appendChild(line);
+
+        if (i < totalRows) {
+          const t = document.createElement('div');
+          t.className = 'time-label';
+          t.style.top = top;
+          t.textContent = formatHour((startHour + i) * 60);
+          timeTimeline.appendChild(t);
+        }
+      }
+      timeCol.appendChild(timeTimeline);
+      grid.appendChild(timeCol);
+
+      shownDays.forEach((day) => {
+        const col = document.createElement('div');
+        col.className = 'day-col selected';
+        col.dataset.day = day;
+
+        const timeline = document.createElement('div');
+        timeline.className = 'timeline';
+        for (let i = 0; i <= totalRows; i++) {
+          const line = document.createElement('div');
+          line.className = 'hour-line';
+          line.style.top = `${(i / totalRows) * 100}%`;
+          timeline.appendChild(line);
+        }
+
+        events.filter((e) => e.day === day).forEach((e) => {
+          const startMin = toMinutes(e.start);
+          const endMin = toMinutes(e.end);
+          if (startMin == null || endMin == null) return;
+          const top = ((startMin - startHour * 60) / (totalRows * 60)) * 100;
+          const height = ((endMin - startMin) / (totalRows * 60)) * 100;
+          const eventEl = document.createElement('article');
+          eventEl.className = 'event';
+          eventEl.style.top = `${Math.max(0, top)}%`;
+          eventEl.style.height = `${Math.max(5, height)}%`;
+          eventEl.style.background = `linear-gradient(140deg, ${colorForCourse(e.title)}, color-mix(in srgb, ${colorForCourse(e.title)}, #ffffff 35%))`;
+          const titleEl = document.createElement('b');
+          titleEl.textContent = e.title;
+          const timeText = document.createTextNode(`${e.start} - ${e.end}`);
+          eventEl.appendChild(titleEl);
+          eventEl.appendChild(timeText);
+          if (e.room) {
+            eventEl.appendChild(document.createElement('br'));
+            eventEl.appendChild(document.createTextNode(e.room));
+          }
+          timeline.appendChild(eventEl);
+        });
+
+        col.appendChild(timeline);
+        grid.appendChild(col);
+      });
+
+      calendarWrapEl.innerHTML = '';
+      calendarWrapEl.appendChild(grid);
+
+      renderLegend(events);
+      renderMobileDayTabs(days);
+      summaryEl.textContent = `${events.length} class block${events.length > 1 ? 's' : ''} extracted.`;
+      exportBtn.disabled = false;
+      printBtn.disabled = false;
+    }
+
+    function downloadICS() {
+      if (!state.events.length) return;
+      const now = new Date();
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      monday.setHours(0, 0, 0, 0);
+
+      const toIcsDate = (date) => {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
+      };
+
+      const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
+
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Schedule Snap AI//EN', 'CALSCALE:GREGORIAN'];
+      for (const e of state.events) {
+        const dayIndex = weekdaysOrder.indexOf(e.day);
+        if (dayIndex < 0) continue;
+        const [sh, sm] = e.start.split(':').map(Number);
+        const [eh, em] = e.end.split(':').map(Number);
+        const start = new Date(monday);
+        start.setDate(monday.getDate() + dayIndex);
+        start.setHours(sh, sm, 0, 0);
+        const end = new Date(monday);
+        end.setDate(monday.getDate() + dayIndex);
+        end.setHours(eh, em, 0, 0);
+
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:${crypto.randomUUID()}@schedulesnap`);
+        lines.push(`DTSTAMP:${toIcsDate(new Date())}`);
+        lines.push(`DTSTART:${toIcsDate(start)}`);
+        lines.push(`DTEND:${toIcsDate(end)}`);
+        lines.push(`SUMMARY:${esc(e.title)}`);
+        if (e.room) lines.push(`LOCATION:${esc(e.room)}`);
+        lines.push('END:VEVENT');
+      }
+      lines.push('END:VCALENDAR');
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'schedule-snap-ai.ics';
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus('ICS exported successfully.');
+    }
+
+    async function generateCalendar() {
+      generateBtn.disabled = true;
+      setStatus('Analyzing schedule with Gemini...');
+      try {
+        const events = await extractWithGemini();
+        if (!events.length) throw new Error('No valid classes found in extracted result.');
+        state.events = events;
+        renderCalendar();
+        setStatus('Schedule extracted and rendered successfully.');
+      } catch (error) {
+        setStatus(error?.message || 'Failed to generate schedule.', true);
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    function init() {
+      applyTheme(state.theme);
+      viewportEl.value = state.viewport;
+      applyViewport(state.viewport);
+      apiKeyEl.value = state.apiKey;
+
+      $('settingsBtn').addEventListener('click', () => settingsModal.showModal());
+
+      $('saveSettingsBtn').addEventListener('click', (event) => {
+        event.preventDefault();
+        state.apiKey = apiKeyEl.value.trim();
+        localStorage.setItem('ss_gemini_key', state.apiKey);
+        settingsModal.close();
+        setStatus(state.apiKey ? 'API key saved locally.' : 'API key cleared.');
+      });
+
+      generateBtn.addEventListener('click', generateCalendar);
+      exportBtn.addEventListener('click', downloadICS);
+      printBtn.addEventListener('click', () => window.print());
+      $('cycleThemeBtn').addEventListener('click', cycleTheme);
+      viewportEl.addEventListener('change', (e) => applyViewport(e.target.value));
+
+      window.addEventListener('resize', () => renderCalendar());
+
+      document.addEventListener('keydown', (e) => {
+        const ctrl = e.ctrlKey || e.metaKey;
+        if (ctrl && e.key === 'Enter') {
+          e.preventDefault();
+          generateCalendar();
+        }
+        if (ctrl && e.shiftKey && e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          cycleTheme();
+        }
+      });
+
+      renderCalendar();
+    }
+
+    init();
+  </script>
+</body>
+</html>
